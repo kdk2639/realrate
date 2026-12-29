@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23f0b429'/%3E%3C/svg%3E"/>
+<title>실질금리(상대금리) 대시보드 | 금·비트코인 참고</title>
+<meta name="description" content="미국 10년 실질금리(TIPS), 기대인플레이션, 달러, 연준 유동성과 금·비트코인을 함께 보는 참고용 대시보드입니다."/>
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  :root {
+    --bg: #121417; --card: #1b1e22; --ink: #eceef0; --muted: #9aa0a8; --line: #2c3138;
+    --green: #2dd4bf; --red: #f87171; --blue: #7ea1ff; --warn: #f0b429; --purple: #c084fc;
+    --panel: #23262b; --panel-line: #3a3f47; --gold: #f0b429; --btc: #f7931a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.45; }
+  header.app { position: sticky; top: 0; z-index: 5;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); padding: 12px 16px 10px; }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 15px; }
+  .brand a { color: var(--muted); font-weight: 600; text-decoration: none; margin-left: 8px; font-size: 12px; }
+  .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; background: var(--card); }
+  .stamp { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .stamp.err { color: var(--red); }
+  main { max-width: 1040px; margin: 0 auto; padding: 18px 16px 60px; }
+  h1 { font-size: clamp(24px, 5vw, 34px); letter-spacing: -0.03em; margin: 0 0 6px; font-weight: 800; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .kpi.primary { border-color: var(--panel-line); background: var(--panel); }
+  .kpi .lbl { font-size: 12.5px; color: var(--muted); }
+  .kpi .val { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .chg { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+  .kpi .dt { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .up { color: var(--red); } .down { color: var(--green); }
+  .read { font-size: 13.5px; margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--panel-line); }
+  .chart-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 10px; margin-top: 16px; }
+  .chart-card h2 { font-size: 15px; margin: 0 0 4px; }
+  .chart-card .desc { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .chart { width: 100%; height: 360px; }
+  .chart.small { height: 220px; margin-top: 8px; }
+  .corr { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+  .panel { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 16px; padding: 18px 20px; margin-top: 16px; }
+  .panel h2 { font-size: 16px; margin: 16px 0 6px; }
+  .panel h2:first-child { margin-top: 0; }
+  .panel p, .panel li { font-size: 14.5px; margin: 0 0 6px; }
+  .panel ul { margin: 0; padding-left: 1.15em; }
+  .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 12px; font-size: 13.5px; margin: 4px 0 8px; overflow-x: auto; }
+  .src { font-size: 12.5px; color: var(--muted); }
+  .src table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+  .src td { border-top: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 10px 16px 30px; }
+  .errs { font-size: 12.5px; color: var(--warn); margin-top: 8px; }
+  @media (max-width: 560px) {
+    .cards { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi { padding: 10px; } .kpi .val { font-size: 20px; }
+    .chart { height: 290px; } .chart.small { height: 190px; }
+    main { padding: 14px 10px 50px; }
+  }
+</style>
+</head>
+<body>
+<header class="app">
+  <div class="head-row">
+    <div class="brand">실질금리(상대금리) 대시보드 <a href="https://kdk2639.github.io/liqmap/">청산맵 →</a></div>
+    <div class="tools" id="ranges">
+      <button data-r="1">1년</button><button data-r="3">3년</button><button data-r="5" class="on">5년</button><button data-r="0">전체</button>
+    </div>
+  </div>
+  <div class="stamp" id="stamp">데이터 불러오는 중…</div>
+</header>
+<main>
+  <h1>실질금리와 금·비트코인</h1>
+  <p class="sub">실질금리(흔히 말하는 상대금리) = 명목금리 − 기대인플레이션. 이자를 주지 않는 금·비트코인의 기회비용을 보는 지표예요.</p>
+
+  <section class="cards" id="cards"></section>
+  <div class="read" id="read"></div>
+
+  <section class="chart-card">
+    <h2>1. 미국 10년 실질금리 vs 금</h2>
+    <p class="desc">실질금리(왼쪽)와 금 가격(오른쪽). 실질금리 축을 뒤집으면 두 선이 같은 방향으로 움직이는지 보기 쉬워요. <label class="chk" style="margin-left:4px"><input type="checkbox" id="invert"/> 실질금리 축 반전</label></p>
+    <div class="legend"><span><i style="background:var(--blue)"></i>10년 실질금리(TIPS)</span><span><i style="background:var(--gold)"></i>금 (COMEX 선물)</span></div>
+    <div class="chart" id="c1"></div>
+  </section>
+
+  <section class="chart-card">
+    <h2>2. 미국 10년 실질금리 vs 비트코인</h2>
+    <p class="desc">실질금리(왼쪽)와 비트코인(오른쪽, 로그). 아래는 유동성: 연준 총자산과 M2 전년 대비 증가율.</p>
+    <div class="legend"><span><i style="background:var(--blue)"></i>10년 실질금리(TIPS)</span><span><i style="background:var(--btc)"></i>비트코인</span></div>
+    <div class="chart" id="c2"></div>
+    <div class="legend" style="margin-top:10px"><span><i style="background:var(--green)"></i>연준 총자산 (조 달러, 왼쪽)</span><span><i style="background:var(--purple)"></i>M2 전년비 (%, 오른쪽)</span></div>
+    <div class="chart small" id="c2b"></div>
+  </section>
+
+  <section class="chart-card">
+    <h2>3. 명목금리 vs 기대인플레이션 vs 실질금리</h2>
+    <p class="desc">10년 명목금리(DGS10), 10년 기대인플레이션(BEI), 10년 실질금리(TIPS). 명목 − BEI ≈ 실질.</p>
+    <div class="legend"><span><i style="background:var(--ink)"></i>10년 명목</span><span><i style="background:var(--warn)"></i>10년 BEI</span><span><i style="background:var(--blue)"></i>10년 실질(TIPS)</span><span><i style="background:var(--muted)"></i>5년 실질(TIPS)</span></div>
+    <div class="chart" id="c3"></div>
+  </section>
+
+  <section class="chart-card">
+    <h2>4. 금리차</h2>
+    <p class="desc">미국−한국, 미국−일본 10년물 금리차(월간, OECD 기준)와 미국 10년−기준금리 차이. 미국 금리차가 커지면 달러 강세 요인이 되기 쉬워요.</p>
+    <div class="legend"><span><i style="background:var(--red)"></i>미국−한국</span><span><i style="background:var(--purple)"></i>미국−일본</span><span><i style="background:var(--green)"></i>미국 10년−연방기금금리</span></div>
+    <div class="chart" id="c4"></div>
+  </section>
+
+  <section class="chart-card">
+    <h2>90일 상관계수: 실질금리 변화 vs 수익률</h2>
+    <p class="desc">최근 90거래일 동안 10년 실질금리의 일간 변화와 금·비트코인 일간 수익률의 상관계수예요. 보통 음수(실질금리 상승 → 가격 하락)로 나오고, 0에 가까우면 관계가 약하다는 뜻이에요.</p>
+    <div class="corr" id="corr"></div>
+    <div class="chart small" id="c5"></div>
+  </section>
+
+  <section class="panel" id="method">
+    <h2>계산 방법</h2>
+    <p><b>1) 간단식</b></p>
+    <div class="formula">실질금리 = 명목금리 − 기대인플레이션</div>
+    <p><b>2) 정확한 식 (피셔 방정식)</b></p>
+    <div class="formula">실질금리 = (1 + 명목금리) ÷ (1 + 기대인플레이션) − 1</div>
+    <p id="example" class="src"></p>
+    <p><b>3) 시장에서 바로 보는 법</b></p>
+    <ul>
+      <li>미국 10년 물가연동국채(TIPS) 수익률 = 시장이 매기는 실질금리</li>
+      <li>BEI(손익분기 인플레이션) = 10년 명목금리 − 10년 TIPS 수익률 = 시장의 기대인플레이션</li>
+      <li>나라 간 금리차 = 미국 10년물 − 한국(또는 일본) 10년물</li>
+    </ul>
+    <h2>읽는 법</h2>
+    <ul>
+      <li>실질금리 <b>상승</b> → 이자를 주지 않는 금·비트코인에 <b>역풍</b></li>
+      <li>실질금리 <b>하락</b> → 금·비트코인에 <b>순풍</b></li>
+      <li>금은 미국 10년 실질금리와 반대로 움직이는 경향이 강해요. 비트코인은 실질금리와 함께 유동성(연준 대차대조표, M2)도 같이 봐야 해요.</li>
+      <li>달러가 강해지거나 미국과 다른 나라의 금리차가 벌어지면 금에는 추가 부담이 되기 쉬워요.</li>
+    </ul>
+    <h2>데이터 출처</h2>
+    <div class="src" id="sources"></div>
+    <div class="errs" id="errs"></div>
+  </section>
+</main>
+<footer>투자 권유가 아니라 참고용</footer>
+
+<script>
+const DAY = 86400000;
+let DATA = null, RANGE = 5, INVERT = false;
+const charts = {};
+
+const $ = (id) => document.getElementById(id);
+const toT = (d) => Date.parse(d + "T00:00:00Z");
+const fmtD = (d) => d ? d.replaceAll("-", ".") : "-";
+const pct = (v, n = 2) => v == null ? "-" : v.toFixed(n) + "%";
+const num = (v, n = 2) => v == null ? "-" : v.toLocaleString("en-US", { minimumFractionDigits: n, maximumFractionDigits: n });
+
+function lastOnOrBefore(arr, t) {
+  let lo = 0, hi = arr.length - 1, ans = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (toT(arr[m][0]) <= t) { ans = m; lo = m + 1; } else hi = m - 1; }
+  return ans;
+}
+// change vs ~days ago (observation on or before last date - days)
+function change(arr, days) {
+  if (!arr || !arr.length) return null;
+  const last = arr[arr.length - 1];
+  const i = lastOnOrBefore(arr, toT(last[0]) - days * DAY);
+  if (i < 0) return null;
+  return last[1] - arr[i][1];
+}
+function chgHtml(v, unit, digits = 2) {
+  if (v == null) return "-";
+  const cls = v > 0.0000001 ? "up" : v < -0.0000001 ? "down" : "";
+  const s = (v > 0 ? "+" : "") + v.toFixed(digits);
+  return '<span class="' + cls + '">' + s + unit + "</span>";
+}
+
+function card(label, value, arr, opts = {}) {
+  const unit = opts.unit ?? "%p";
+  const digits = opts.digits ?? 2;
+  const monthly = !!opts.monthly;
+  const c1 = monthly ? null : change(arr, 7);
+  const c2 = monthly ? (arr && arr.length > 1 ? arr[arr.length - 1][1] - arr[arr.length - 2][1] : null) : change(arr, 30);
+  const dt = arr && arr.length ? arr[arr.length - 1][0] : "";
+  return '<div class="kpi' + (opts.primary ? " primary" : "") + '"><div class="lbl">' + label + '</div>' +
+    '<div class="val">' + value + '</div><div class="chg">' +
+    (monthly ? "" : "<span>1주 " + chgHtml(c1, unit, digits) + "</span>") +
+    "<span>" + (monthly ? "전월比 " : "1개월 ") + chgHtml(c2, unit, digits) + "</span></div>" +
+    '<div class="dt">기준 ' + fmtD(dt) + (monthly ? " (월간)" : "") + (opts.note ? " · " + opts.note : "") + "</div></div>";
+}
+
+function renderCards() {
+  const S = DATA.series;
+  const L = (k) => S[k] && S[k].length ? S[k][S[k].length - 1] : null;
+  const tips = L("DFII10"), calc = L("REAL_CALC"), bei = L("T10YIE"), nom = L("DGS10"), ff = L("DFF");
+  const usd = L("DTWEXBGS"), cp = L("COREPCE_YOY"), kr = L("SPREAD_KR"), jp = L("SPREAD_JP");
+  // fed funds minus core PCE YoY: align on core PCE month
+  let ffReal = null, ffRealArr = [];
+  if (S.COREPCE_YOY && S.DFF) {
+    for (const [d, v] of S.COREPCE_YOY) {
+      const mend = new Date(toT(d)); mend.setUTCMonth(mend.getUTCMonth() + 1); mend.setUTCDate(0);
+      const i = lastOnOrBefore(S.DFF, mend.getTime());
+      if (i >= 0) ffRealArr.push([d, +(S.DFF[i][1] - v).toFixed(3)]);
+    }
+    ffReal = ffRealArr[ffRealArr.length - 1];
+  }
+  const html = [
+    card("10년 실질금리 (TIPS)", pct(tips?.[1]), S.DFII10, { primary: true }),
+    card("10년 실질금리 (명목−BEI)", pct(calc?.[1]), S.REAL_CALC, { primary: true }),
+    card("10년 기대인플레이션 (BEI)", pct(bei?.[1]), S.T10YIE),
+    card("10년 명목금리", pct(nom?.[1]), S.DGS10),
+    card("연방기금금리 (실효)", pct(ff?.[1]), S.DFF),
+    card("기준금리 − 근원 PCE", ffReal ? (ffReal[1] > 0 ? "+" : "") + ffReal[1].toFixed(2) + "%p" : "-", ffRealArr, { monthly: true, note: "근원 PCE 전년비 " + pct(cp?.[1]) }),
+    card("달러인덱스 (광의)", num(usd?.[1]), S.DTWEXBGS, { unit: "", digits: 2 }),
+    card("미국−한국 10년 금리차", kr ? kr[1].toFixed(2) + "%p" : "-", S.SPREAD_KR, { monthly: true }),
+    card("미국−일본 10년 금리차", jp ? jp[1].toFixed(2) + "%p" : "-", S.SPREAD_JP, { monthly: true }),
+    card("5년 실질금리 (TIPS)", pct(L("DFII5")?.[1]), S.DFII5),
+    card("금 (COMEX)", num(L("GOLD")?.[1], 1), S.GOLD, { unit: "", digits: 1 }),
+    card("비트코인", "$" + num(L("BTC")?.[1], 0), S.BTC, { unit: "", digits: 0 }),
+  ];
+  $("cards").innerHTML = html.join("");
+
+  // reading line
+  const w = change(S.DFII10, 7), m = change(S.DFII10, 30);
+  let txt = "10년 실질금리 " + pct(tips?.[1]);
+  if (m != null) txt += ", 1개월 " + (m > 0 ? "+" : "") + m.toFixed(2) + "%p " + (m > 0.02 ? "상승" : m < -0.02 ? "하락" : "보합");
+  if (m != null) txt += m > 0.02 ? " → 금·비트코인에 역풍 쪽이에요." : m < -0.02 ? " → 금·비트코인에 순풍 쪽이에요." : " → 뚜렷한 방향은 없어요.";
+  $("read").textContent = txt;
+
+  if (nom && bei && tips) {
+    const fisher = ((1 + nom[1] / 100) / (1 + bei[1] / 100) - 1) * 100;
+    $("example").textContent = "현재 예시: 명목 " + pct(nom[1]) + " − BEI " + pct(bei[1]) + " = " + pct(nom[1] - bei[1]) +
+      " (간단식), 피셔 방식 " + pct(fisher) + ", TIPS " + pct(tips[1]) + ".";
+  }
+}
+
+function rangeStart() {
+  if (!RANGE) return null;
+  const d = new Date();
+  d.setUTCFullYear(d.getUTCFullYear() - RANGE);
+  return d.toISOString().slice(0, 10);
+}
+function cut(arr) {
+  const s = rangeStart();
+  if (!arr) return [];
+  const a = s ? arr.filter((x) => x[0] >= s) : arr;
+  return a.map(([time, value]) => ({ time, value }));
+}
+
+function mkChart(id, opts = {}) {
+  const el = $(id);
+  const c = LightweightCharts.createChart(el, {
+    autoSize: true,
+    layout: { background: { type: "solid", color: "#1b1e22" }, textColor: "#9aa0a8", fontSize: 11 },
+    grid: { vertLines: { color: "#23272d" }, horzLines: { color: "#23272d" } },
+    rightPriceScale: { borderColor: "#2c3138" },
+    leftPriceScale: { borderColor: "#2c3138", visible: !!opts.left },
+    timeScale: { borderColor: "#2c3138", timeVisible: false },
+    crosshair: { mode: 0 },
+    localization: { locale: "ko-KR" },
+    handleScroll: { vertTouchDrag: false },
+  });
+  return c;
+}
+const line = (c, color, scale, extra = {}) => c.addLineSeries({ color, lineWidth: 2, priceScaleId: scale, priceLineVisible: false, lastValueVisible: true, ...extra });
+
+function buildCharts() {
+  charts.c1 = mkChart("c1", { left: true });
+  charts.c1r = line(charts.c1, "#7ea1ff", "left");
+  charts.c1g = line(charts.c1, "#f0b429", "right");
+
+  charts.c2 = mkChart("c2", { left: true });
+  charts.c2r = line(charts.c2, "#7ea1ff", "left");
+  charts.c2b = line(charts.c2, "#f7931a", "right");
+  charts.c2.priceScale("right").applyOptions({ mode: 1 });
+
+  charts.c2b_ = mkChart("c2b", { left: true });
+  charts.walcl = line(charts.c2b_, "#2dd4bf", "left");
+  charts.m2 = line(charts.c2b_, "#c084fc", "right");
+
+  charts.c3 = mkChart("c3");
+  charts.nom = line(charts.c3, "#eceef0", "right");
+  charts.bei = line(charts.c3, "#f0b429", "right");
+  charts.real = line(charts.c3, "#7ea1ff", "right");
+  charts.real5 = line(charts.c3, "#9aa0a8", "right", { lineWidth: 1, lineStyle: 2 });
+
+  charts.c4 = mkChart("c4");
+  charts.kr = line(charts.c4, "#f87171", "right");
+  charts.jp = line(charts.c4, "#c084fc", "right");
+  charts.term = line(charts.c4, "#2dd4bf", "right", { lineWidth: 1 });
+  charts.c4.addLineSeries; 
+
+  charts.c5 = mkChart("c5");
+  charts.cg = line(charts.c5, "#f0b429", "right");
+  charts.cb = line(charts.c5, "#f7931a", "right");
+}
+
+// term spread: 10Y nominal - fed funds (daily)
+function termSpread() {
+  const S = DATA.series;
+  if (!S.DGS10 || !S.DFF) return [];
+  const ff = new Map(S.DFF);
+  return S.DGS10.filter(([d]) => ff.has(d)).map(([d, v]) => [d, +(v - ff.get(d)).toFixed(3)]);
+}
+
+// align two daily series on common dates; returns changes of real yield and log returns
+function alignedChanges(priceArr) {
+  const S = DATA.series;
+  const pm = new Map(priceArr || []);
+  const rows = [];
+  let prevR = null, prevP = null;
+  for (const [d, r] of S.DFII10) {
+    if (!pm.has(d)) continue;
+    const p = pm.get(d);
+    if (prevR != null) rows.push({ d, dr: r - prevR, ret: Math.log(p / prevP) });
+    prevR = r; prevP = p;
+  }
+  return rows;
+}
+function pearson(xs, ys) {
+  const n = xs.length; if (n < 3) return null;
+  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) { const a = xs[i] - mx, b = ys[i] - my; sxy += a * b; sxx += a * a; syy += b * b; }
+  return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
+}
+function rolling(rows, w = 90) {
+  const out = [];
+  for (let i = w - 1; i < rows.length; i++) {
+    const sl = rows.slice(i - w + 1, i + 1);
+    const c = pearson(sl.map((x) => x.dr), sl.map((x) => x.ret));
+    if (c != null) out.push([rows[i].d, +c.toFixed(3)]);
+  }
+  return out;
+}
+
+function renderCorr() {
+  const g = rolling(alignedChanges(DATA.series.GOLD));
+  const b = rolling(alignedChanges(DATA.series.BTC));
+  const lg = g[g.length - 1], lb = b[b.length - 1];
+  const word = (c) => c == null ? "" : c <= -0.5 ? "뚜렷한 역상관" : c <= -0.2 ? "약한 역상관" : c < 0.2 ? "관계 약함" : "양의 상관";
+  const box = (name, x, color) => '<div class="kpi"><div class="lbl"><i style="display:inline-block;width:12px;height:3px;background:' + color + ';vertical-align:middle;margin-right:5px"></i>' + name + '</div>' +
+    '<div class="val">' + (x ? (x[1] > 0 ? "+" : "") + x[1].toFixed(2) : "-") + '</div><div class="chg"><span>' + word(x?.[1]) + '</span></div><div class="dt">기준 ' + fmtD(x?.[0]) + '</div></div>';
+  $("corr").innerHTML = box("실질금리 변화 vs 금 수익률", lg, "#f0b429") + box("실질금리 변화 vs 비트코인 수익률", lb, "#f7931a");
+  charts.cg.setData(cut(g));
+  charts.cb.setData(cut(b));
+  charts.c5.timeScale().fitContent();
+}
+
+function renderCharts() {
+  const S = DATA.series;
+  charts.c1r.setData(cut(S.DFII10));
+  charts.c1g.setData(cut(S.GOLD));
+  charts.c1.priceScale("left").applyOptions({ invertScale: INVERT });
+  charts.c1.timeScale().fitContent();
+
+  charts.c2r.setData(cut(S.DFII10));
+  charts.c2b.setData(cut(S.BTC));
+  charts.c2.timeScale().fitContent();
+
+  charts.walcl.setData(cut((S.WALCL || []).map(([d, v]) => [d, +(v / 1e6).toFixed(3)])));
+  charts.m2.setData(cut(S.M2_YOY));
+  charts.c2b_.timeScale().fitContent();
+
+  charts.nom.setData(cut(S.DGS10));
+  charts.bei.setData(cut(S.T10YIE));
+  charts.real.setData(cut(S.DFII10));
+  charts.real5.setData(cut(S.DFII5));
+  charts.c3.timeScale().fitContent();
+
+  charts.kr.setData(cut(S.SPREAD_KR));
+  charts.jp.setData(cut(S.SPREAD_JP));
+  charts.term.setData(cut(termSpread()));
+  charts.c4.timeScale().fitContent();
+
+  renderCorr();
+}
+
+function renderMeta() {
+  const ld = DATA.last_dates || {};
+  $("stamp").textContent = "데이터 기준일: 실질금리 " + fmtD(ld.DFII10) + " · 금 " + fmtD(ld.GOLD) + " · BTC " + fmtD(ld.BTC) +
+    " · 갱신 " + (DATA.generated_at_kst || "-") + " (매일 자동 갱신)";
+  const src = DATA.sources || {};
+  const rows = [
+    ["미국 금리·BEI·달러·연준 자산·M2·근원 PCE·한/일 10년물", "FRED (세인트루이스 연준) fredgraph.csv: DFII10, DGS10, T10YIE, DFII5, T5YIE, DFF, DTWEXBGS, WALCL, M2SL, PCEPILFE, IRLTLT01KRM156N, IRLTLT01JPM156N"],
+    ["금", (src.GOLD || "-") + " · 보조: Hyperliquid xyz:GOLD"],
+    ["비트코인", (src.BTC || "-") + " · 보조: Hyperliquid BTC, Coinbase"],
+    ["금리차", "미국 10년물 월평균(DGS10) − 한국/일본 10년물 월간(OECD)"],
+  ];
+  $("sources").innerHTML = "<table>" + rows.map((r) => "<tr><td style='white-space:nowrap'>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") +
+    "</table><p style='margin-top:6px'>FRED 일간 금리는 보통 하루 늦게 올라와요. 금·BTC는 당일 값(장중이면 미확정)일 수 있어요. GitHub Actions가 매일 데이터를 받아 저장하고, 이 페이지는 그 파일을 읽어요.</p>";
+  if (DATA.errors && DATA.errors.length) $("errs").textContent = "일부 데이터 갱신 실패: " + DATA.errors.join(" / ");
+}
+
+async function main() {
+  if (!window.LightweightCharts) { $("stamp").textContent = "차트 라이브러리를 불러오지 못했어요."; $("stamp").classList.add("err"); return; }
+  try {
+    const r = await fetch("data/realrate.json?t=" + Date.now());
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    DATA = await r.json();
+  } catch (e) {
+    $("stamp").textContent = "데이터를 불러오지 못했어요: " + e.message; $("stamp").classList.add("err"); return;
+  }
+  buildCharts();
+  renderMeta();
+  renderCards();
+  renderCharts();
+  $("ranges").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    RANGE = +b.dataset.r;
+    [...$("ranges").children].forEach((x) => x.classList.toggle("on", x === b));
+    renderCharts();
+  });
+  $("invert").addEventListener("change", (e) => { INVERT = e.target.checked; renderCharts(); });
+  window.__READY = true;
+}
+main();
+</script>
+</body>
+</html>
