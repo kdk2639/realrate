@@ -2,425 +2,748 @@
 <html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0f1114"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23f0b429'/%3E%3C/svg%3E"/>
 <title>실질금리(상대금리) 대시보드 | 금·비트코인 참고</title>
 <meta name="description" content="미국 10년 실질금리(TIPS), 기대인플레이션, 달러, 연준 유동성과 금·비트코인을 함께 보는 참고용 대시보드입니다."/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-  :root {
-    --bg: #121417; --card: #1b1e22; --ink: #eceef0; --muted: #9aa0a8; --line: #2c3138;
-    --green: #2dd4bf; --red: #f87171; --blue: #7ea1ff; --warn: #f0b429; --purple: #c084fc;
-    --panel: #23262b; --panel-line: #3a3f47; --gold: #f0b429; --btc: #f7931a;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink);
-    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", ui-sans-serif, system-ui, sans-serif;
-    line-height: 1.45; }
-  header.app { position: sticky; top: 0; z-index: 5;
-    background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--line); padding: 12px 16px 10px; }
-  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .brand { font-weight: 800; font-size: 15px; }
-  .brand a { color: var(--muted); font-weight: 600; text-decoration: none; margin-left: 8px; font-size: 12px; }
-  .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  button { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink);
-    border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-  button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
-  label.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer;
-    border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; background: var(--card); }
-  .stamp { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .stamp.err { color: var(--red); }
-  main { max-width: 1040px; margin: 0 auto; padding: 18px 16px 60px; }
-  h1 { font-size: clamp(24px, 5vw, 34px); letter-spacing: -0.03em; margin: 0 0 6px; font-weight: 800; }
-  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
-  .kpi.primary { border-color: var(--panel-line); background: var(--panel); }
-  .kpi .lbl { font-size: 12.5px; color: var(--muted); }
-  .kpi .val { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; font-variant-numeric: tabular-nums; }
-  .kpi .chg { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-  .kpi .dt { font-size: 11px; color: var(--muted); margin-top: 3px; }
-  .up { color: var(--red); } .down { color: var(--green); }
-  .read { font-size: 13.5px; margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--panel-line); }
-  .chart-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 10px; margin-top: 16px; }
-  .chart-card h2 { font-size: 15px; margin: 0 0 4px; }
-  .chart-card .desc { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; }
-  .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
-  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
-  .chart { width: 100%; height: 360px; }
-  .chart.small { height: 220px; margin-top: 8px; }
-  .corr { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
-  .panel { background: var(--panel); border: 1px solid var(--panel-line); border-radius: 16px; padding: 18px 20px; margin-top: 16px; }
-  .panel h2 { font-size: 16px; margin: 16px 0 6px; }
-  .panel h2:first-child { margin-top: 0; }
-  .panel p, .panel li { font-size: 14.5px; margin: 0 0 6px; }
-  .panel ul { margin: 0; padding-left: 1.15em; }
-  .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--card); border: 1px solid var(--line);
-    border-radius: 10px; padding: 8px 12px; font-size: 13.5px; margin: 4px 0 8px; overflow-x: auto; }
-  .src { font-size: 12.5px; color: var(--muted); }
-  .src table { border-collapse: collapse; width: 100%; margin-top: 6px; }
-  .src td { border-top: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
-  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 10px 16px 30px; }
-  .errs { font-size: 12.5px; color: var(--warn); margin-top: 8px; }
-  @media (max-width: 560px) {
-    .cards { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .kpi { padding: 10px; } .kpi .val { font-size: 20px; }
-    .chart { height: 290px; } .chart.small { height: 190px; }
-    main { padding: 14px 10px 50px; }
-  }
+:root{--bg:#0f1114;--card:#171a1f;--soft:#1f232a;--ink:#f2f3f5;--muted:#9da5b0;--line:#292e36;--red:#fb7185;--green:#2dd4bf;--blue:#8aa8ff;--gold:#f0bd46;--btc:#f7931a;--purple:#c4a1fa;--font:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{word-break:keep-all;overflow-wrap:break-word;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;letter-spacing:-.01em}
+body.locked{overflow:hidden}
+button,input{font:inherit}
+button{appearance:none;border:0;background:none;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+a{color:var(--muted);text-decoration:none}a:hover{color:var(--ink)}
+.wrap{width:100%;max-width:1200px;margin:auto;padding:0 24px}
+header.app{border-bottom:1px solid var(--line)}
+.navtop{height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.brand:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--gold)}
+.navtop a{font-size:13px}
+main{padding-top:40px;padding-bottom:48px}
+h1{font-size:32px;line-height:1.25;letter-spacing:-.035em;margin:0 0 10px;font-weight:750}
+.sub{color:var(--muted);margin:0 0 12px;font-size:15px}
+.stamp{color:var(--muted);font-size:12px}
+.stamp.err{color:var(--red)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:36px 0 16px}
+.section-head h2{font-size:18px;margin:0;letter-spacing:-.02em}
+.section-head .hint{font-size:12px;color:var(--muted)}
+.up{color:var(--red)}.down{color:var(--green)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{display:flex;flex-direction:column;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.kpi.primary{border-color:#41547d;background:linear-gradient(145deg,#1d2433,#171b24)}
+.kpi .lbl{font-size:13px;color:var(--muted);font-weight:500;min-height:20px}
+.kpi .val{font-size:30px;line-height:1.3;font-weight:700;letter-spacing:-.035em;margin:6px 0 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.changes{display:grid;gap:4px;padding-top:12px;border-top:1px solid var(--line);font-size:12px}
+.changes>div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.changes .period{color:var(--muted)}
+.delta{display:inline-flex;align-items:center;gap:3px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .dt{font-size:11px;color:#828b97;margin-top:auto;padding-top:10px;line-height:1.4}
+.read{display:flex;gap:10px;align-items:center;font-size:13px;margin-top:12px;padding:14px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:#d5d9df}
+.read:before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.toolbar{position:sticky;top:0;z-index:10;margin:0 -8px 16px;padding:12px 8px;background:rgba(15,17,20,.94);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+.ranges{display:flex;align-items:center;gap:2px;background:var(--soft);padding:3px;border-radius:9px;max-width:100%}
+.ranges button{padding:5px 10px;border-radius:6px;font-size:12px;line-height:1.4;color:var(--muted);white-space:nowrap;font-weight:500}
+.ranges button:hover{color:var(--ink)}
+.ranges button.on{background:#edf0f3;color:#121417;font-weight:700}
+#ranges button{padding:6px 14px;font-size:13px}
+.toolbar .hint{font-size:12px;color:var(--muted)}
+.chart-card{scroll-margin-top:80px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:16px;min-width:0}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.chart-head>div:first-child{min-width:0}
+.chart-card h2,.chart-card h3{font-size:17px;line-height:1.4;margin:0 0 5px;font-weight:650;letter-spacing:-.02em}
+.desc{font-size:13px;color:var(--muted);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.actions{display:flex;gap:6px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.4;color:#dce0e5;white-space:nowrap;min-height:32px}
+.btn:hover{background:var(--soft);border-color:#414956}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.control-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.chk input{accent-color:var(--blue);margin:0}
+.legend{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:12px;color:#c1c7cf;margin:0 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.chart-wrap{position:relative;width:100%;min-height:0}
+.chart{width:100%;height:100%;min-height:0;position:relative}
+.chart-wrap{height:380px}
+.chart-wrap.small{height:280px}
+.tooltip{position:absolute;z-index:4;top:12px;left:12px;display:none;pointer-events:none;min-width:190px;max-width:calc(100% - 24px);padding:10px 12px;background:rgba(24,28,34,.96);border:1px solid #3b424d;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.32);font-size:12px}
+.tooltip .tip-date{font-weight:650;margin-bottom:7px;color:var(--ink)}
+.tip-row{display:flex;align-items:center;justify-content:space-between;gap:16px;line-height:1.8}
+.tip-row>span:first-child{display:flex;align-items:center;gap:6px;color:#bfc6d0}
+.tip-row b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip-row small{font-size:10px;color:var(--muted);font-weight:400;margin-left:4px}
+.navigator{position:relative;height:48px;margin:12px 0 5px;background:#13161a;border:1px solid var(--line);border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;overflow:hidden}
+.navigator svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.nav-window{position:absolute;top:0;bottom:0;background:rgba(138,168,255,.16);border-left:1px solid rgba(138,168,255,.8);border-right:1px solid rgba(138,168,255,.8);border-top:1px solid rgba(138,168,255,.45);border-bottom:1px solid rgba(138,168,255,.45);cursor:grab;touch-action:none;min-width:2px}
+.nav-window:active{cursor:grabbing}
+.nav-handle{position:absolute;top:0;bottom:0;width:14px;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none;z-index:2}
+.nav-handle.left{left:0}.nav-handle.right{right:0}
+.nav-handle:after{content:"";width:3px;height:20px;border-radius:3px;background:var(--blue)}
+.nav-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#828b97;font-variant-numeric:tabular-nums}
+.nav-meta .visible{color:#c1c7cf;text-align:center}
+.corr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.corr-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border-radius:10px;padding:12px 14px}
+.corr-item .name{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.corr-item .meta{font-size:11px;color:#828b97;margin-top:2px}
+.corr-item .cv{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.chart-card.is-full{position:fixed;inset:0;z-index:1000;width:100%;height:100vh;height:100dvh;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;padding:20px 28px max(18px,env(safe-area-inset-bottom));overflow:auto;background:var(--card)}
+.chart-card.is-full>*{flex-shrink:0}
+.chart-card.is-full>.chart-wrap{flex:1 1 auto;height:auto;min-height:160px}
+.chart-card.is-full .navigator{height:64px;margin-top:16px}
+.chart-card.is-full .ranges button{padding:7px 13px;font-size:13px}
+.chart-card.is-full .desc{white-space:normal}
+.accordions{display:grid;gap:10px;margin-top:32px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+summary{cursor:pointer;list-style:none;padding:18px 24px;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0;transition:transform .15s}
+details[open] summary:after{transform:rotate(225deg);margin-top:4px}
+.detail-body{padding:0 24px 22px;color:#c8ced6;font-size:14px}
+.detail-body h3{font-size:14px;color:var(--ink);margin:20px 0 8px}
+.detail-body h3:first-child{margin-top:0}
+.detail-body p{margin:0 0 8px}
+.detail-body ul{padding-left:20px;margin:0}
+.detail-body li{margin:4px 0}
+.methods{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:13px;margin:4px 0 14px;color:var(--ink);overflow-wrap:anywhere}
+.src{font-size:12px;color:var(--muted)}
+.src table{border-collapse:collapse;width:100%}
+.src td{border-top:1px solid var(--line);padding:10px 8px;vertical-align:top;overflow-wrap:anywhere}
+.src td:first-child{width:28%;color:#c8ced6}
+.src p{margin-top:12px}
+.errs{font-size:12px;color:var(--gold);margin-top:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 16px 36px;border-top:1px solid var(--line)}
+@media(max-width:1000px){
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:640px) and (max-width:1000px){
+ .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ .wrap{padding:0 12px}
+ .navtop{height:52px}
+ main{padding-top:24px;padding-bottom:32px}
+ h1{font-size:26px}
+ .sub{font-size:13px}
+ .section-head{margin:28px 0 12px}
+ .section-head .hint{display:none}
+ .cards{gap:8px}
+ .kpi{padding:13px 12px;border-radius:12px}
+ .kpi .lbl{font-size:12px;min-height:34px}
+ .kpi .val{font-size:24px;margin:3px 0 10px}
+ .changes{font-size:11px}
+ .changes>div{gap:4px}
+ .read{font-size:12px;padding:12px;align-items:flex-start}
+ .read:before{margin-top:6px}
+ .toolbar{align-items:stretch;flex-direction:column;padding:8px}
+ #ranges{width:100%;display:grid;grid-template-columns:repeat(8,1fr)}
+ #ranges button{padding:6px 0;font-size:12px}
+ .toolbar .hint{display:none}
+ .chart-card{padding:16px 12px;border-radius:12px;margin-bottom:12px}
+ .chart-head{gap:8px;margin-bottom:14px}
+ .chart-card h2,.chart-card h3{font-size:15px}
+ .desc{font-size:12px;white-space:normal}
+ .btn.fs span{display:none}
+ .btn.fs{width:34px;padding:6px}
+ .controls{gap:8px;margin-bottom:12px}
+ .controls .ranges{width:100%;display:grid;grid-template-columns:repeat(8,1fr)}
+ .controls .ranges button{padding:6px 0;font-size:11px}
+ .control-right{width:100%;justify-content:flex-end}
+ .control-right:has(#invert){justify-content:space-between}
+ .control-right .btn{min-height:28px;padding:3px 8px;font-size:11px}
+ .chart-wrap{height:290px}
+ .chart-wrap.small{height:240px}
+ .navigator{height:40px}
+ .nav-meta{font-size:10px}
+ .tooltip{min-width:0;top:6px!important;left:6px!important;max-width:calc(100% - 12px);padding:8px 10px;font-size:11px}
+ .corr{gap:8px}
+ .corr-item{display:block;padding:10px}
+ .corr-item .cv{font-size:20px;margin-top:4px}
+ .chart-card.is-full{padding:14px 10px max(12px,env(safe-area-inset-bottom))}
+ .chart-card.is-full .ranges button{padding:6px 0;font-size:11px}
+ .chart-card.is-full .navigator{height:48px;margin-top:10px}
+ .chart-card.is-full .corr{margin-bottom:10px}
+ .methods{grid-template-columns:1fr;gap:20px}
+ summary{padding:16px}
+ .detail-body{padding:0 16px 18px}
+ .src table,.src tbody,.src tr,.src td{display:block;width:100%}
+ .src tr{border-top:1px solid var(--line);padding:9px 0}
+ .src td,.src td:first-child{border:0;padding:0;width:100%}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .chart-card.is-full{padding:10px 16px}
+ .chart-card.is-full .chart-head{margin-bottom:8px}
+ .chart-card.is-full .controls{margin-bottom:8px}
+ .chart-card.is-full .desc,.chart-card.is-full .corr{display:none}
+ .chart-card.is-full .navigator{height:32px;margin-top:6px}
+}
+@media(max-width:760px){
+ .control-right:not(:has(#invert)){display:none}
+ .control-right:has(#invert){justify-content:flex-start}
+ .chart-card{scroll-margin-top:60px}
+ .btn.reset{padding:5px 7px;font-size:11px}
+ .nav-window{min-width:10px}
+}
 </style>
 </head>
 <body>
-<header class="app">
-  <div class="head-row">
-    <div class="brand">실질금리(상대금리) 대시보드 <a href="https://kdk2639.github.io/liqmap/">청산맵 →</a></div>
-    <div class="tools" id="ranges">
-      <button data-r="1">1년</button><button data-r="3">3년</button><button data-r="5" class="on">5년</button><button data-r="0">전체</button>
-    </div>
-  </div>
-  <div class="stamp" id="stamp">데이터 불러오는 중…</div>
-</header>
-<main>
-  <h1>실질금리와 금·비트코인</h1>
-  <p class="sub">실질금리(흔히 말하는 상대금리) = 명목금리 − 기대인플레이션. 이자를 주지 않는 금·비트코인의 기회비용을 보는 지표예요.</p>
+<header class="app"><div class="wrap navtop">
+ <div class="brand">실질금리(상대금리) 대시보드</div>
+ <a href="https://kdk2639.github.io/liqmap/">청산맵 →</a>
+</div></header>
+<main class="wrap">
+ <h1>실질금리와 금·비트코인</h1>
+ <p class="sub">실질금리 = 명목금리 − 기대인플레이션. 금과 비트코인을 보유할 때의 기회비용을 확인하세요.</p>
+ <div class="stamp" id="stamp">데이터 불러오는 중…</div>
+ <div class="errs" id="errs"></div>
 
-  <section class="cards" id="cards"></section>
-  <div class="read" id="read"></div>
+ <div class="section-head"><h2>주요 지표</h2><span class="hint"><span class="up">▲ 상승</span> &nbsp; <span class="down">▼ 하락</span></span></div>
+ <section class="cards" id="cards" aria-label="주요 지표"></section>
+ <div class="read" id="read"></div>
 
-  <section class="chart-card">
-    <h2>1. 미국 10년 실질금리 vs 금</h2>
-    <p class="desc">실질금리(왼쪽)와 금 가격(오른쪽). 실질금리 축을 뒤집으면 두 선이 같은 방향으로 움직이는지 보기 쉬워요. <label class="chk" style="margin-left:4px"><input type="checkbox" id="invert"/> 실질금리 축 반전</label></p>
-    <div class="legend"><span><i style="background:var(--blue)"></i>10년 실질금리(TIPS)</span><span><i style="background:var(--gold)"></i>금 (COMEX 선물)</span></div>
-    <div class="chart" id="c1"></div>
-  </section>
+ <div class="section-head"><h2>차트</h2><span class="hint">마우스를 올리면 해당 날짜의 모든 값을 볼 수 있어요.</span></div>
+ <div class="toolbar">
+   <div class="ranges" id="ranges" role="group" aria-label="전체 차트 기간"></div>
+   <span class="hint">휠로 확대·축소 · 드래그로 이동 · 하단 막대로 과거 구간 선택</span>
+ </div>
+ <div id="chart-list"></div>
 
-  <section class="chart-card">
-    <h2>2. 미국 10년 실질금리 vs 비트코인</h2>
-    <p class="desc">실질금리(왼쪽)와 비트코인(오른쪽, 로그). 아래는 유동성: 연준 총자산과 M2 전년 대비 증가율.</p>
-    <div class="legend"><span><i style="background:var(--blue)"></i>10년 실질금리(TIPS)</span><span><i style="background:var(--btc)"></i>비트코인</span></div>
-    <div class="chart" id="c2"></div>
-    <div class="legend" style="margin-top:10px"><span><i style="background:var(--green)"></i>연준 총자산 (조 달러, 왼쪽)</span><span><i style="background:var(--purple)"></i>M2 전년비 (%, 오른쪽)</span></div>
-    <div class="chart small" id="c2b"></div>
-  </section>
-
-  <section class="chart-card">
-    <h2>3. 명목금리 vs 기대인플레이션 vs 실질금리</h2>
-    <p class="desc">10년 명목금리(DGS10), 10년 기대인플레이션(BEI), 10년 실질금리(TIPS). 명목 − BEI ≈ 실질.</p>
-    <div class="legend"><span><i style="background:var(--ink)"></i>10년 명목</span><span><i style="background:var(--warn)"></i>10년 BEI</span><span><i style="background:var(--blue)"></i>10년 실질(TIPS)</span><span><i style="background:var(--muted)"></i>5년 실질(TIPS)</span></div>
-    <div class="chart" id="c3"></div>
-  </section>
-
-  <section class="chart-card">
-    <h2>4. 금리차</h2>
-    <p class="desc">미국−한국, 미국−일본 10년물 금리차(월간, OECD 기준)와 미국 10년−기준금리 차이. 미국 금리차가 커지면 달러 강세 요인이 되기 쉬워요.</p>
-    <div class="legend"><span><i style="background:var(--red)"></i>미국−한국</span><span><i style="background:var(--purple)"></i>미국−일본</span><span><i style="background:var(--green)"></i>미국 10년−연방기금금리</span></div>
-    <div class="chart" id="c4"></div>
-  </section>
-
-  <section class="chart-card">
-    <h2>90일 상관계수: 실질금리 변화 vs 수익률</h2>
-    <p class="desc">최근 90거래일 동안 10년 실질금리의 일간 변화와 금·비트코인 일간 수익률의 상관계수예요. 보통 음수(실질금리 상승 → 가격 하락)로 나오고, 0에 가까우면 관계가 약하다는 뜻이에요.</p>
-    <div class="corr" id="corr"></div>
-    <div class="chart small" id="c5"></div>
-  </section>
-
-  <section class="panel" id="method">
-    <h2>계산 방법</h2>
-    <p><b>1) 간단식</b></p>
-    <div class="formula">실질금리 = 명목금리 − 기대인플레이션</div>
-    <p><b>2) 정확한 식 (피셔 방정식)</b></p>
-    <div class="formula">실질금리 = (1 + 명목금리) ÷ (1 + 기대인플레이션) − 1</div>
-    <p id="example" class="src"></p>
-    <p><b>3) 시장에서 바로 보는 법</b></p>
-    <ul>
+ <div class="accordions">
+  <details id="method">
+   <summary>계산 방법과 읽는 법</summary>
+   <div class="detail-body methods">
+    <div>
+     <h3>계산 방법</h3>
+     <p>1) 간단식</p>
+     <div class="formula">실질금리 = 명목금리 − 기대인플레이션</div>
+     <p>2) 정확한 식 (피셔 방정식)</p>
+     <div class="formula">실질금리 = (1 + 명목금리) ÷ (1 + 기대인플레이션) − 1</div>
+     <p id="example" class="src"></p>
+     <h3>3) 시장에서 바로 보는 법</h3>
+     <ul>
       <li>미국 10년 물가연동국채(TIPS) 수익률 = 시장이 매기는 실질금리</li>
       <li>BEI(손익분기 인플레이션) = 10년 명목금리 − 10년 TIPS 수익률 = 시장의 기대인플레이션</li>
       <li>나라 간 금리차 = 미국 10년물 − 한국(또는 일본) 10년물</li>
-    </ul>
-    <h2>읽는 법</h2>
-    <ul>
+     </ul>
+    </div>
+    <div>
+     <h3>읽는 법</h3>
+     <ul>
       <li>실질금리 <b>상승</b> → 이자를 주지 않는 금·비트코인에 <b>역풍</b></li>
       <li>실질금리 <b>하락</b> → 금·비트코인에 <b>순풍</b></li>
       <li>금은 미국 10년 실질금리와 반대로 움직이는 경향이 강해요. 비트코인은 실질금리와 함께 유동성(연준 대차대조표, M2)도 같이 봐야 해요.</li>
       <li>달러가 강해지거나 미국과 다른 나라의 금리차가 벌어지면 금에는 추가 부담이 되기 쉬워요.</li>
-    </ul>
-    <h2>데이터 출처</h2>
-    <div class="src" id="sources"></div>
-    <div class="errs" id="errs"></div>
-  </section>
+      <li>상관계수는 최근 90거래일 기준이에요. 보통 음수(실질금리 상승 → 가격 하락)로 나오고, 0에 가까우면 관계가 약하다는 뜻이에요.</li>
+     </ul>
+    </div>
+   </div>
+  </details>
+  <details id="source-details">
+   <summary>데이터 출처</summary>
+   <div class="detail-body src" id="sources"></div>
+  </details>
+ </div>
 </main>
 <footer>투자 권유가 아니라 참고용</footer>
 
 <script>
-const DAY = 86400000;
-let DATA = null, RANGE = 5, INVERT = false;
-const charts = {};
+const DAY=86400000;
+let DATA=null,RANGE="5Y",INVERT=false,ACTIVE=null;
+const panels=[];
+const $=id=>document.getElementById(id);
+const toT=d=>Date.parse(d+"T00:00:00Z");
+const fmtD=d=>d?d.replaceAll("-","."):"-";
+const pct=(v,n=2)=>v==null?"-":v.toFixed(n)+"%";
+const num=(v,n=2)=>v==null?"-":v.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
+const RANGES=[["1M",1],["3M",3],["6M",6],["1Y",12],["3Y",36],["5Y",60],["10Y",120],["ALL",0]];
+const rangeLabel=k=>k==="ALL"?"전체":k;
 
-const $ = (id) => document.getElementById(id);
-const toT = (d) => Date.parse(d + "T00:00:00Z");
-const fmtD = (d) => d ? d.replaceAll("-", ".") : "-";
-const pct = (v, n = 2) => v == null ? "-" : v.toFixed(n) + "%";
-const num = (v, n = 2) => v == null ? "-" : v.toLocaleString("en-US", { minimumFractionDigits: n, maximumFractionDigits: n });
-
-function lastOnOrBefore(arr, t) {
-  let lo = 0, hi = arr.length - 1, ans = -1;
-  while (lo <= hi) { const m = (lo + hi) >> 1; if (toT(arr[m][0]) <= t) { ans = m; lo = m + 1; } else hi = m - 1; }
-  return ans;
+function lastIndex(arr,d){
+ let lo=0,hi=arr.length-1,ans=-1;
+ while(lo<=hi){const m=(lo+hi)>>1;if(arr[m][0]<=d){ans=m;lo=m+1;}else hi=m-1;}
+ return ans;
 }
-// change vs ~days ago (observation on or before last date - days)
-function change(arr, days) {
-  if (!arr || !arr.length) return null;
-  const last = arr[arr.length - 1];
-  const i = lastOnOrBefore(arr, toT(last[0]) - days * DAY);
-  if (i < 0) return null;
-  return last[1] - arr[i][1];
+function dateIndex(dates,d){
+ let lo=0,hi=dates.length-1,ans=0;
+ if(!dates.length)return 0;
+ while(lo<=hi){const m=(lo+hi)>>1;if(dates[m]<d)lo=m+1;else{ans=m;hi=m-1;if(hi<0)break;return find(dates,d);}}
+ return lo>=dates.length?dates.length-1:lo;
+ function find(a,x){let l=0,h=a.length-1;while(l<h){const m=(l+h)>>1;if(a[m]<x)l=m+1;else h=m;}return l;}
 }
-function chgHtml(v, unit, digits = 2) {
-  if (v == null) return "-";
-  const cls = v > 0.0000001 ? "up" : v < -0.0000001 ? "down" : "";
-  const s = (v > 0 ? "+" : "") + v.toFixed(digits);
-  return '<span class="' + cls + '">' + s + unit + "</span>";
+function lastOnOrBefore(arr,t){
+ let lo=0,hi=arr.length-1,ans=-1;
+ while(lo<=hi){const m=(lo+hi)>>1;if(toT(arr[m][0])<=t){ans=m;lo=m+1;}else hi=m-1;}
+ return ans;
 }
-
-function card(label, value, arr, opts = {}) {
-  const unit = opts.unit ?? "%p";
-  const digits = opts.digits ?? 2;
-  const monthly = !!opts.monthly;
-  const c1 = monthly ? null : change(arr, 7);
-  const c2 = monthly ? (arr && arr.length > 1 ? arr[arr.length - 1][1] - arr[arr.length - 2][1] : null) : change(arr, 30);
-  const dt = arr && arr.length ? arr[arr.length - 1][0] : "";
-  return '<div class="kpi' + (opts.primary ? " primary" : "") + '"><div class="lbl">' + label + '</div>' +
-    '<div class="val">' + value + '</div><div class="chg">' +
-    (monthly ? "" : "<span>1주 " + chgHtml(c1, unit, digits) + "</span>") +
-    "<span>" + (monthly ? "전월比 " : "1개월 ") + chgHtml(c2, unit, digits) + "</span></div>" +
-    '<div class="dt">기준 ' + fmtD(dt) + (monthly ? " (월간)" : "") + (opts.note ? " · " + opts.note : "") + "</div></div>";
+function change(arr,days){
+ if(!arr||!arr.length)return null;
+ const last=arr[arr.length-1];
+ const i=lastOnOrBefore(arr,toT(last[0])-days*DAY);
+ return i<0?null:last[1]-arr[i][1];
 }
-
-function renderCards() {
-  const S = DATA.series;
-  const L = (k) => S[k] && S[k].length ? S[k][S[k].length - 1] : null;
-  const tips = L("DFII10"), calc = L("REAL_CALC"), bei = L("T10YIE"), nom = L("DGS10"), ff = L("DFF");
-  const usd = L("DTWEXBGS"), cp = L("COREPCE_YOY"), kr = L("SPREAD_KR"), jp = L("SPREAD_JP");
-  // fed funds minus core PCE YoY: align on core PCE month
-  let ffReal = null, ffRealArr = [];
-  if (S.COREPCE_YOY && S.DFF) {
-    for (const [d, v] of S.COREPCE_YOY) {
-      const mend = new Date(toT(d)); mend.setUTCMonth(mend.getUTCMonth() + 1); mend.setUTCDate(0);
-      const i = lastOnOrBefore(S.DFF, mend.getTime());
-      if (i >= 0) ffRealArr.push([d, +(S.DFF[i][1] - v).toFixed(3)]);
-    }
-    ffReal = ffRealArr[ffRealArr.length - 1];
+function chgHtml(v,unit,digits=2){
+ if(v==null)return '<span class="delta period">—</span>';
+ const rounded=Number(v.toFixed(digits));
+ const cls=rounded>0?"up":rounded<0?"down":"period";
+ const arrow=rounded>0?"▲ ":rounded<0?"▼ ":"";
+ return '<span class="delta '+cls+'">'+arrow+(rounded>0?"+":"")+num(rounded,digits)+unit+'</span>';
+}
+function card(label,value,arr,opts={}){
+ const unit=opts.unit??"%p",digits=opts.digits??2,monthly=!!opts.monthly;
+ const c1=monthly?null:change(arr,7);
+ const c2=monthly?(arr&&arr.length>1?arr[arr.length-1][1]-arr[arr.length-2][1]:null):change(arr,30);
+ const dt=arr&&arr.length?arr[arr.length-1][0]:"";
+ return '<div class="kpi'+(opts.primary?" primary":"")+'"><div class="lbl">'+label+'</div><div class="val">'+value+'</div>'+
+ '<div class="changes"><div><span class="period">1주</span>'+chgHtml(c1,unit,digits)+'</div><div><span class="period">'+(monthly?"전월 대비":"1개월")+'</span>'+chgHtml(c2,unit,digits)+'</div></div>'+
+ '<div class="dt">기준 '+(monthly&&dt?fmtD(dt.slice(0,7))+" (월간)":fmtD(dt))+(opts.note?" · "+opts.note:"")+'</div></div>';
+}
+function renderCards(){
+ const S=DATA.series;
+ const L=k=>S[k]&&S[k].length?S[k][S[k].length-1]:null;
+ const tips=L("DFII10"),calc=L("REAL_CALC"),bei=L("T10YIE"),nom=L("DGS10"),ff=L("DFF");
+ const usd=L("DTWEXBGS"),cp=L("COREPCE_YOY"),kr=L("SPREAD_KR"),jp=L("SPREAD_JP");
+ let ffRealArr=[];
+ if(S.COREPCE_YOY&&S.DFF){
+  for(const [d,v] of S.COREPCE_YOY){
+   const mend=new Date(toT(d));mend.setUTCMonth(mend.getUTCMonth()+1);mend.setUTCDate(0);
+   const i=lastOnOrBefore(S.DFF,mend.getTime());
+   if(i>=0)ffRealArr.push([d,+(S.DFF[i][1]-v).toFixed(3)]);
   }
-  const html = [
-    card("10년 실질금리 (TIPS)", pct(tips?.[1]), S.DFII10, { primary: true }),
-    card("10년 실질금리 (명목−BEI)", pct(calc?.[1]), S.REAL_CALC, { primary: true }),
-    card("10년 기대인플레이션 (BEI)", pct(bei?.[1]), S.T10YIE),
-    card("10년 명목금리", pct(nom?.[1]), S.DGS10),
-    card("연방기금금리 (실효)", pct(ff?.[1]), S.DFF),
-    card("기준금리 − 근원 PCE", ffReal ? (ffReal[1] > 0 ? "+" : "") + ffReal[1].toFixed(2) + "%p" : "-", ffRealArr, { monthly: true, note: "근원 PCE 전년비 " + pct(cp?.[1]) }),
-    card("달러인덱스 (광의)", num(usd?.[1]), S.DTWEXBGS, { unit: "", digits: 2 }),
-    card("미국−한국 10년 금리차", kr ? kr[1].toFixed(2) + "%p" : "-", S.SPREAD_KR, { monthly: true }),
-    card("미국−일본 10년 금리차", jp ? jp[1].toFixed(2) + "%p" : "-", S.SPREAD_JP, { monthly: true }),
-    card("5년 실질금리 (TIPS)", pct(L("DFII5")?.[1]), S.DFII5),
-    card("금 (COMEX)", num(L("GOLD")?.[1], 1), S.GOLD, { unit: "", digits: 1 }),
-    card("비트코인", "$" + num(L("BTC")?.[1], 0), S.BTC, { unit: "", digits: 0 }),
-  ];
-  $("cards").innerHTML = html.join("");
+ }
+ const ffReal=ffRealArr[ffRealArr.length-1];
+ $("cards").innerHTML=[
+  card("10년 실질금리 (TIPS)",pct(tips?.[1]),S.DFII10,{primary:true}),
+  card("10년 실질금리 (명목−BEI)",pct(calc?.[1]),S.REAL_CALC,{primary:true}),
+  card("10년 기대인플레이션 (BEI)",pct(bei?.[1]),S.T10YIE),
+  card("10년 명목금리",pct(nom?.[1]),S.DGS10),
+  card("연방기금금리 (실효)",pct(ff?.[1]),S.DFF),
+  card("기준금리 − 근원 PCE",ffReal?(ffReal[1]>0?"+":"")+ffReal[1].toFixed(2)+"%p":"-",ffRealArr,{monthly:true,note:"근원 PCE 전년비 "+pct(cp?.[1])}),
+  card("달러인덱스 (광의)",num(usd?.[1]),S.DTWEXBGS,{unit:""}),
+  card("미국−한국 10년 금리차",kr?kr[1].toFixed(2)+"%p":"-",S.SPREAD_KR,{monthly:true}),
+  card("미국−일본 10년 금리차",jp?jp[1].toFixed(2)+"%p":"-",S.SPREAD_JP,{monthly:true}),
+  card("5년 실질금리 (TIPS)",pct(L("DFII5")?.[1]),S.DFII5),
+  card("금 (COMEX)",num(L("GOLD")?.[1],1),S.GOLD,{unit:"",digits:1}),
+  card("비트코인","$"+(L("BTC")?num(L("BTC")[1],0):"-"),S.BTC,{unit:"",digits:0})
+ ].join("");
+ const m=change(S.DFII10,30);
+ let txt="10년 실질금리 "+pct(tips?.[1]);
+ if(m!=null)txt+=", 1개월 "+(m>0?"+":"")+m.toFixed(2)+"%p "+(m>.02?"상승":m<-.02?"하락":"보합")+(m>.02?" → 금·비트코인에 역풍 쪽이에요.":m<-.02?" → 금·비트코인에 순풍 쪽이에요.":" → 뚜렷한 방향은 없어요.");
+ $("read").textContent=txt;
+ if(nom&&bei&&tips){
+  const fisher=((1+nom[1]/100)/(1+bei[1]/100)-1)*100;
+  $("example").textContent="현재 예시: 명목 "+pct(nom[1])+" − BEI "+pct(bei[1])+" = "+pct(nom[1]-bei[1])+" (간단식), 피셔 방식 "+pct(fisher)+", TIPS "+pct(tips[1])+".";
+ }
+}
 
-  // reading line
-  const w = change(S.DFII10, 7), m = change(S.DFII10, 30);
-  let txt = "10년 실질금리 " + pct(tips?.[1]);
-  if (m != null) txt += ", 1개월 " + (m > 0 ? "+" : "") + m.toFixed(2) + "%p " + (m > 0.02 ? "상승" : m < -0.02 ? "하락" : "보합");
-  if (m != null) txt += m > 0.02 ? " → 금·비트코인에 역풍 쪽이에요." : m < -0.02 ? " → 금·비트코인에 순풍 쪽이에요." : " → 뚜렷한 방향은 없어요.";
-  $("read").textContent = txt;
+function termSpread(){
+ const S=DATA.series;if(!S.DGS10||!S.DFF)return [];
+ const ff=new Map(S.DFF);
+ return S.DGS10.filter(([d])=>ff.has(d)).map(([d,v])=>[d,+(v-ff.get(d)).toFixed(3)]);
+}
+function alignedChanges(priceArr){
+ const pm=new Map(priceArr||[]),rows=[];let prevR=null,prevP=null;
+ for(const [d,r] of DATA.series.DFII10||[]){
+  if(!pm.has(d))continue;
+  const p=pm.get(d);
+  if(prevR!=null)rows.push({d,dr:r-prevR,ret:Math.log(p/prevP)});
+  prevR=r;prevP=p;
+ }
+ return rows;
+}
+function pearson(xs,ys){
+ const n=xs.length;if(n<3)return null;
+ const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
+ let sxy=0,sxx=0,syy=0;
+ for(let i=0;i<n;i++){const a=xs[i]-mx,b=ys[i]-my;sxy+=a*b;sxx+=a*a;syy+=b*b;}
+ return sxx&&syy?sxy/Math.sqrt(sxx*syy):null;
+}
+function rolling(rows,w=90){
+ const out=[];
+ for(let i=w-1;i<rows.length;i++){
+  const sl=rows.slice(i-w+1,i+1),c=pearson(sl.map(x=>x.dr),sl.map(x=>x.ret));
+  if(c!=null)out.push([rows[i].d,+c.toFixed(3)]);
+ }
+ return out;
+}
+const iconExpand='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg>';
+const iconClose='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const iconReset='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+function rangeButtons(){
+ return RANGES.map(([k])=>'<button type="button" data-r="'+k+'" aria-pressed="false">'+rangeLabel(k)+'</button>').join("");
+}
+function markRange(container,key){
+ container.querySelectorAll("button").forEach(b=>{const on=b.dataset.r===key;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));});
+}
+function subtractMonths(d,months){
+ const dt=new Date(toT(d)),day=dt.getUTCDate();
+ dt.setUTCDate(1);dt.setUTCMonth(dt.getUTCMonth()-months);
+ const last=new Date(Date.UTC(dt.getUTCFullYear(),dt.getUTCMonth()+1,0)).getUTCDate();
+ dt.setUTCDate(Math.min(day,last));return dt.toISOString().slice(0,10);
+}
+const C={blue:"#8aa8ff",gold:"#f0bd46",btc:"#f7931a",green:"#2dd4bf",purple:"#c4a1fa",ink:"#eceef0",muted:"#9aa0a8",red:"#fb7185"};
+const fPct=v=>num(v,2)+"%";
+const fSpread=v=>num(v,2)+"%p";
 
-  if (nom && bei && tips) {
-    const fisher = ((1 + nom[1] / 100) / (1 + bei[1] / 100) - 1) * 100;
-    $("example").textContent = "현재 예시: 명목 " + pct(nom[1]) + " − BEI " + pct(bei[1]) + " = " + pct(nom[1] - bei[1]) +
-      " (간단식), 피셔 방식 " + pct(fisher) + ", TIPS " + pct(tips[1]) + ".";
+function definitions(){
+ const S=DATA.series;
+ const g=rolling(alignedChanges(S.GOLD)),b=rolling(alignedChanges(S.BTC));
+ return [
+ {id:"c1",title:"1. 미국 10년 실질금리 vs 금",desc:"실질금리와 금 가격을 비교해요. 실질금리 축을 반전하면 두 흐름을 비교하기 쉬워요.",left:true,series:[
+  {name:"10년 실질금리(TIPS)",axis:"왼쪽",data:S.DFII10,color:C.blue,scale:"left",format:fPct},
+  {name:"금 (COMEX 선물)",axis:"오른쪽",data:S.GOLD,color:C.gold,scale:"right",format:v=>"$"+num(v,1)}]},
+ {id:"c2",nav:1,title:"2. 미국 10년 실질금리 vs 비트코인",desc:"실질금리는 왼쪽 축, 비트코인은 오른쪽 로그 축에 표시해요.",left:true,log:true,series:[
+  {name:"10년 실질금리(TIPS)",axis:"왼쪽",data:S.DFII10,color:C.blue,scale:"left",format:fPct},
+  {name:"비트코인",axis:"오른쪽",data:S.BTC,color:C.btc,scale:"right",format:v=>"$"+num(v,0)}]},
+ {id:"c2b",title:"연준 총자산과 M2 유동성",desc:"비트코인과 함께 볼 유동성 지표로, 연준 총자산과 M2의 전년 대비 증가율이에요.",left:true,small:true,nav:0,series:[
+  {name:"연준 총자산",axis:"왼쪽",data:(S.WALCL||[]).map(([d,v])=>[d,+(v/1e6).toFixed(3)]),color:C.green,scale:"left",format:v=>num(v,2)+"조 달러",lag:true},
+  {name:"M2 전년비",axis:"오른쪽",data:S.M2_YOY,color:C.purple,scale:"right",format:fPct,lag:true}]},
+ {id:"c3",title:"3. 명목금리 vs 기대인플레이션 vs 실질금리",desc:"10년 명목금리에서 기대인플레이션(BEI)을 빼면 실질금리와 거의 같아요.",nav:2,series:[
+  {name:"10년 명목",data:S.DGS10,color:C.ink,scale:"right",format:fPct},
+  {name:"10년 BEI",data:S.T10YIE,color:C.gold,scale:"right",format:fPct},
+  {name:"10년 실질(TIPS)",data:S.DFII10,color:C.blue,scale:"right",format:fPct},
+  {name:"5년 실질(TIPS)",data:S.DFII5,color:C.muted,scale:"right",format:fPct,dash:true}]},
+ {id:"c4",title:"4. 금리차",desc:"미국과 한국·일본의 10년물 금리차(월간) 및 미국 10년물과 기준금리의 차이예요.",nav:1,series:[
+  {name:"미국−한국",data:S.SPREAD_KR,color:C.red,scale:"right",format:fSpread,lag:true},
+  {name:"미국−일본",data:S.SPREAD_JP,color:C.purple,scale:"right",format:fSpread,lag:true},
+  {name:"미국 10년−연방기금금리",data:termSpread(),color:C.green,scale:"right",format:fSpread,thin:true}]},
+ {id:"c5",title:"90일 상관계수: 실질금리 변화 vs 수익률",desc:"최근 90거래일의 실질금리 일간 변화와 금·비트코인 일간 수익률 사이의 상관관계예요.",small:true,corr:[g,b],series:[
+  {name:"금 상관계수",data:g,color:C.gold,scale:"right",format:v=>num(v,2)},
+  {name:"비트코인 상관계수",data:b,color:C.btc,scale:"right",format:v=>num(v,2)}]}
+ ];
+}
+
+function corrHTML(g,b){
+ const word=c=>c==null?"":c<=-.5?"뚜렷한 역상관":c<=-.2?"약한 역상관":c<.2?"관계 약함":"양의 상관";
+ return [["실질금리 변화 vs 금 수익률",g[g.length-1],C.gold],["실질금리 변화 vs 비트코인 수익률",b[b.length-1],C.btc]].map(([name,x,color])=>
+ '<div class="corr-item"><div><div class="name"><i class="dot" style="background:'+color+'"></i>'+name+'</div><div class="meta">'+word(x?.[1])+' · 기준 '+fmtD(x?.[0])+'</div></div><div class="cv">'+(x?(x[1]>0?"+":"")+x[1].toFixed(2):"-")+'</div></div>').join("");
+}
+
+function createPanel(def){
+ const el=document.createElement("section");
+ el.className="chart-card";el.id="panel-"+def.id;el.setAttribute("aria-label",def.title);
+ el.innerHTML='<div class="chart-head"><div><h2>'+def.title+'</h2><p class="desc" title="'+def.desc+'">'+def.desc+'</p></div>'+
+ '<div class="actions"><button type="button" class="btn reset" title="선택한 기간으로 확대·축소를 초기화해요">'+iconReset+'<span>초기화</span></button><button type="button" class="btn fs" aria-label="'+def.title+' 전체화면">'+iconExpand+'<span>전체화면</span></button>'+
+ '<button type="button" class="btn close" aria-label="전체화면 닫기" hidden>'+iconClose+'<span>닫기</span></button></div></div>'+
+ '<div class="controls"><div class="ranges" role="group" aria-label="'+def.title+' 기간">'+rangeButtons()+'</div><div class="control-right">'+
+ (def.id==="c1"?'<label class="chk"><input type="checkbox" id="invert"/> 실질금리 축 반전</label>':'')+
+ '</div></div>'+
+ (def.corr?'<div class="corr" id="corr">'+corrHTML(...def.corr)+'</div>':'')+
+ '<div class="legend">'+def.series.map(s=>'<span><i class="dot" style="background:'+s.color+'"></i>'+s.name+(s.axis?' ('+s.axis+')':'')+'</span>').join("")+'</div>'+
+ '<div class="chart-wrap'+(def.small?" small":"")+'"><div class="chart" id="'+def.id+'"></div><div class="tooltip" role="status"></div></div>'+
+ '<div class="navigator" aria-label="전체 기간 탐색"><svg viewBox="0 0 1000 48" preserveAspectRatio="none" aria-hidden="true"></svg><div class="nav-window"><div class="nav-handle left" data-handle="left" role="slider" tabindex="0" aria-label="시작 날짜" aria-valuemin="0"></div><div class="nav-handle right" data-handle="right" role="slider" tabindex="0" aria-label="종료 날짜" aria-valuemin="0"></div></div></div>'+
+ '<div class="nav-meta"><span class="first"></span><span class="visible"></span><span class="last"></span></div>';
+ $("chart-list").appendChild(el);
+ const p={def,el,range:RANGE,series:def.series.map(s=>({...s,data:s.data||[]}))};
+ p.dates=[...new Set(p.series.flatMap(s=>s.data.map(x=>x[0])))].sort();
+ const chartEl=el.querySelector(".chart");
+ p.chart=LightweightCharts.createChart(chartEl,{
+  autoSize:true,
+  layout:{background:{type:"solid",color:"#171a1f"},textColor:"#9da5b0",fontSize:11,fontFamily:"Pretendard, Noto Sans CJK KR, sans-serif"},
+  grid:{vertLines:{color:"#1e2228"},horzLines:{color:"#232830"}},
+  rightPriceScale:{borderVisible:false},
+  leftPriceScale:{borderVisible:false,visible:!!def.left},
+  timeScale:{borderColor:"#292e36",timeVisible:false,minBarSpacing:.001,lockVisibleTimeRangeOnResize:true,fixLeftEdge:true,fixRightEdge:true,rightOffset:0},
+  crosshair:{mode:0,vertLine:{color:"#646d7a",labelBackgroundColor:"#343b46"},horzLine:{color:"#646d7a",labelBackgroundColor:"#343b46"}},
+  localization:{locale:"ko-KR",timeFormatter:t=>fmtD(timeStr(t))},
+  handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},
+  handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true,axisDoubleClickReset:true}
+ });
+ p.series.forEach(s=>{
+  s.api=p.chart.addLineSeries({color:s.color,lineWidth:s.dash||s.thin?1:2,lineStyle:s.dash?2:0,priceScaleId:s.scale,priceLineVisible:false,lastValueVisible:true,
+   priceFormat:def.id==="c2"&&s.scale==="right"?{type:"price",precision:0,minMove:1}:{type:"price",precision:2,minMove:.01}});
+  s.api.setData(s.data.map(([time,value])=>({time,value})));
+ });
+ // Ensure the chart timeline contains the union of all dates.
+ if(!p.series.length)throw new Error("차트 데이터가 없어요.");
+ const longest=p.series.reduce((a,s)=>s.data.length>a.data.length?s:a,p.series[0]);
+ if(longest.data.length!==p.dates.length){
+  const m=new Map(longest.data);
+  longest.api.setData(p.dates.map(time=>m.has(time)?{time,value:m.get(time)}:{time}));
+ }
+ if(def.log)p.chart.priceScale("right").applyOptions({mode:1});
+ const rangeEl=el.querySelector(".ranges");p.rangeEl=rangeEl;
+ rangeEl.addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(b)setPreset(p,b.dataset.r);});
+ el.querySelector(".reset").addEventListener("click",()=>resetPanel(p));
+ el.querySelector(".fs").addEventListener("click",()=>openFull(p));
+ el.querySelector(".close").addEventListener("click",closeFull);
+ const tip=el.querySelector(".tooltip"),wrap=el.querySelector(".chart-wrap");p.tip=tip;
+ p.chart.subscribeCrosshairMove(param=>{
+  if(!param||param.time==null||!param.point){tip.style.display="none";return;}
+  let d=timeStr(param.time);
+  if(param.logical!=null){const i=Math.round(param.logical);if(p.dates[i])d=p.dates[i];}
+  const rows=p.series.map(s=>{
+   const i=lastIndex(s.data,d);
+   if(i<0)return '<div class="tip-row"><span><i class="dot" style="background:'+s.color+'"></i>'+s.name+'</span><b>—</b></div>';
+   const x=s.data[i];
+   const prior=x[0]!==d?'<small>('+fmtD(s.lag&&x[0].endsWith("-01")?x[0].slice(0,7):x[0].slice(5))+')</small>':'';
+   return '<div class="tip-row"><span><i class="dot" style="background:'+s.color+'"></i>'+s.name+'</span><b>'+s.format(x[1])+prior+'</b></div>';
+  }).join("");
+  tip.innerHTML='<div class="tip-date">'+fmtD(d)+'</div>'+rows;
+  tip.style.display="block";
+  const leftAxis=def.left?p.chart.priceScale("left").width():0;
+  const x=param.point.x+leftAxis,y=param.point.y;
+  let left=x+16,top=y-20;
+  if(left+tip.offsetWidth>wrap.clientWidth-8)left=x-tip.offsetWidth-16;
+  left=Math.max(8,Math.min(left,wrap.clientWidth-tip.offsetWidth-8));
+  top=Math.max(8,Math.min(top,wrap.clientHeight-tip.offsetHeight-8));
+  tip.style.left=left+"px";tip.style.top=top+"px";
+ });
+ wrap.addEventListener("pointerleave",()=>tip.style.display="none");
+ const manual=()=>{p.interacted=true;};
+ wrap.addEventListener("wheel",manual,{passive:true});
+ wrap.addEventListener("pointerdown",manual);
+ wrap.addEventListener("touchstart",manual,{passive:true});
+ p.chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{
+  if(!r)return;
+  p.visible={from:r.from,to:r.to};
+  updateNav(p);
+ });
+ buildNav(p);
+ panels.push(p);
+ setPreset(p,RANGE);
+ return p;
+}
+function timeStr(t){
+ if(typeof t==="string")return t;
+ if(typeof t==="number")return new Date(t*1000).toISOString().slice(0,10);
+ if(t&&typeof t==="object")return t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");
+ return "";
+}
+function setLogical(p,from,to){
+ if(!p.dates.length)return;
+ p.chart.timeScale().setVisibleLogicalRange({from,to});
+ p.visible={from,to};updateNav(p);
+}
+function setPreset(p,key){
+ p.range=key;markRange(p.rangeEl,key);
+ const n=p.dates.length;if(!n)return;
+ const months=RANGES.find(r=>r[0]===key)?.[1]||0;
+ let start=0;
+ if(months)start=dateIndex(p.dates,subtractMonths(p.dates[n-1],months));
+ setLogical(p,start,n-1);
+ syncGlobal();
+}
+function resetPanel(p){
+ for(const side of ["left","right"])p.chart.priceScale(side).applyOptions({autoScale:true});
+ setPreset(p,p.range);
+ p.tip.style.display="none";
+}
+function syncGlobal(){
+ if(!panels.length)return;
+ const first=panels[0].range;
+ const same=panels.every(p=>p.range===first)&&!!first;
+ markRange($("ranges"),same?first:null);
+}
+function manualChange(p){
+ // Keep the last preset as the destination for the reset button.
+ p.rangeEl.querySelectorAll("button").forEach(b=>{b.classList.remove("on");b.setAttribute("aria-pressed","false");});
+ markRange($("ranges"),null);
+}
+function drawNav(p){
+ const svg=p.el.querySelector(".navigator svg");
+ const s=p.series[p.def.nav??0];
+ const data=s.data.length?s.data:(p.series.find(x=>x.data.length)?.data||[]);
+ if(!data.length)return;
+ const n=p.dates.length;
+ const idx=new Map(p.dates.map((d,i)=>[d,i]));
+ let min=Infinity,max=-Infinity;
+ for(const x of data){const v=p.def.log?Math.log(Math.max(x[1],1e-9)):x[1];if(v<min)min=v;if(v>max)max=v;}
+ const step=Math.max(1,Math.ceil(data.length/500));
+ const pts=[];
+ for(let i=0;i<data.length;i+=step)pts.push(data[i]);
+ if(pts[pts.length-1]!==data[data.length-1])pts.push(data[data.length-1]);
+ const line=pts.map((x,i)=>{
+  const v=p.def.log?Math.log(Math.max(x[1],1e-9)):x[1];
+  const xx=idx.get(x[0])/Math.max(1,n-1)*1000;
+  const yy=42-(v-min)/(max-min||1)*36;
+  return (i?"L":"M")+xx.toFixed(1)+" "+yy.toFixed(1);
+ }).join("");
+ svg.innerHTML='<path d="'+line+' L'+(idx.get(pts[pts.length-1][0])/Math.max(1,n-1)*1000).toFixed(1)+' 48 L'+(idx.get(pts[0][0])/Math.max(1,n-1)*1000).toFixed(1)+' 48 Z" fill="'+s.color+'" opacity=".09"/><path d="'+line+'" fill="none" stroke="'+s.color+'" stroke-width="1.3" opacity=".65" vector-effect="non-scaling-stroke"/>';
+}
+function updateNav(p){
+ if(!p.visible||!p.dates.length)return;
+ const n=p.dates.length,max=Math.max(1,n-1);
+ const from=Math.max(0,Math.min(max,p.visible.from)),to=Math.max(0,Math.min(max,p.visible.to));
+ const win=p.el.querySelector(".nav-window");
+ win.style.left=(from/max*100)+"%";
+ win.style.width=Math.max(.4,(to-from)/max*100)+"%";
+ const a=p.dates[Math.round(from)],b=p.dates[Math.round(to)];
+ p.el.querySelector(".nav-meta .visible").textContent=fmtD(a)+" – "+fmtD(b);
+ for(const [sel,val,d] of [[".left",from,a],[".right",to,b]]){
+  const h=win.querySelector(sel);h.setAttribute("aria-valuenow",String(Math.round(val)));h.setAttribute("aria-valuetext",d);h.setAttribute("aria-valuemax",String(max));
+ }
+ if(p.interacted){
+  p.interacted=false;
+  manualChange(p);
+ }
+}
+function buildNav(p){
+ const nav=p.el.querySelector(".navigator"),win=nav.querySelector(".nav-window");
+ const n=p.dates.length,max=Math.max(1,n-1);
+ p.el.querySelector(".nav-meta .first").textContent=fmtD(p.dates[0]?.slice(0,7));
+ p.el.querySelector(".nav-meta .last").textContent=fmtD(p.dates[n-1]?.slice(0,7));
+ drawNav(p);
+ let drag=null;
+ const minSpan=Math.min(max,5);
+ function apply(mode,startFrom,startTo,delta){
+  let f=startFrom,t=startTo;
+  if(mode==="left")f=Math.max(0,Math.min(t-minSpan,f+delta));
+  else if(mode==="right")t=Math.min(max,Math.max(f+minSpan,t+delta));
+  else{
+   const span=Math.min(max,t-f);
+   f=Math.max(0,Math.min(max-span,f+delta));t=f+span;
   }
-}
-
-function rangeStart() {
-  if (!RANGE) return null;
-  const d = new Date();
-  d.setUTCFullYear(d.getUTCFullYear() - RANGE);
-  return d.toISOString().slice(0, 10);
-}
-function cut(arr) {
-  const s = rangeStart();
-  if (!arr) return [];
-  const a = s ? arr.filter((x) => x[0] >= s) : arr;
-  return a.map(([time, value]) => ({ time, value }));
-}
-
-function mkChart(id, opts = {}) {
-  const el = $(id);
-  const c = LightweightCharts.createChart(el, {
-    autoSize: true,
-    layout: { background: { type: "solid", color: "#1b1e22" }, textColor: "#9aa0a8", fontSize: 11 },
-    grid: { vertLines: { color: "#23272d" }, horzLines: { color: "#23272d" } },
-    rightPriceScale: { borderColor: "#2c3138" },
-    leftPriceScale: { borderColor: "#2c3138", visible: !!opts.left },
-    timeScale: { borderColor: "#2c3138", timeVisible: false },
-    crosshair: { mode: 0 },
-    localization: { locale: "ko-KR" },
-    handleScroll: { vertTouchDrag: false },
-  });
-  return c;
-}
-const line = (c, color, scale, extra = {}) => c.addLineSeries({ color, lineWidth: 2, priceScaleId: scale, priceLineVisible: false, lastValueVisible: true, ...extra });
-
-function buildCharts() {
-  charts.c1 = mkChart("c1", { left: true });
-  charts.c1r = line(charts.c1, "#7ea1ff", "left");
-  charts.c1g = line(charts.c1, "#f0b429", "right");
-
-  charts.c2 = mkChart("c2", { left: true });
-  charts.c2r = line(charts.c2, "#7ea1ff", "left");
-  charts.c2b = line(charts.c2, "#f7931a", "right");
-  charts.c2.priceScale("right").applyOptions({ mode: 1 });
-
-  charts.c2b_ = mkChart("c2b", { left: true });
-  charts.walcl = line(charts.c2b_, "#2dd4bf", "left");
-  charts.m2 = line(charts.c2b_, "#c084fc", "right");
-
-  charts.c3 = mkChart("c3");
-  charts.nom = line(charts.c3, "#eceef0", "right");
-  charts.bei = line(charts.c3, "#f0b429", "right");
-  charts.real = line(charts.c3, "#7ea1ff", "right");
-  charts.real5 = line(charts.c3, "#9aa0a8", "right", { lineWidth: 1, lineStyle: 2 });
-
-  charts.c4 = mkChart("c4");
-  charts.kr = line(charts.c4, "#f87171", "right");
-  charts.jp = line(charts.c4, "#c084fc", "right");
-  charts.term = line(charts.c4, "#2dd4bf", "right", { lineWidth: 1 });
-  charts.c4.addLineSeries; 
-
-  charts.c5 = mkChart("c5");
-  charts.cg = line(charts.c5, "#f0b429", "right");
-  charts.cb = line(charts.c5, "#f7931a", "right");
-}
-
-// term spread: 10Y nominal - fed funds (daily)
-function termSpread() {
-  const S = DATA.series;
-  if (!S.DGS10 || !S.DFF) return [];
-  const ff = new Map(S.DFF);
-  return S.DGS10.filter(([d]) => ff.has(d)).map(([d, v]) => [d, +(v - ff.get(d)).toFixed(3)]);
-}
-
-// align two daily series on common dates; returns changes of real yield and log returns
-function alignedChanges(priceArr) {
-  const S = DATA.series;
-  const pm = new Map(priceArr || []);
-  const rows = [];
-  let prevR = null, prevP = null;
-  for (const [d, r] of S.DFII10) {
-    if (!pm.has(d)) continue;
-    const p = pm.get(d);
-    if (prevR != null) rows.push({ d, dr: r - prevR, ret: Math.log(p / prevP) });
-    prevR = r; prevP = p;
+  manualChange(p);setLogical(p,f,t);
+ }
+ function current(){
+  const r=p.chart.timeScale().getVisibleLogicalRange()||p.visible||{from:0,to:max};
+  return {from:Math.max(0,r.from),to:Math.min(max,r.to)};
+ }
+ nav.addEventListener("pointerdown",e=>{
+  if(e.button!==0||!n)return;
+  e.preventDefault();
+  const rect=nav.getBoundingClientRect();
+  let r=current();
+  const handle=e.target.closest("[data-handle]");
+  const mode=handle?handle.dataset.handle:"move";
+  if(!win.contains(e.target)){
+   const center=(e.clientX-rect.left)/rect.width*max;
+   const span=Math.max(minSpan,r.to-r.from);
+   const f=Math.max(0,Math.min(max-span,center-span/2));
+   r={from:f,to:f+span};manualChange(p);setLogical(p,r.from,r.to);
   }
-  return rows;
-}
-function pearson(xs, ys) {
-  const n = xs.length; if (n < 3) return null;
-  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
-  let sxy = 0, sxx = 0, syy = 0;
-  for (let i = 0; i < n; i++) { const a = xs[i] - mx, b = ys[i] - my; sxy += a * b; sxx += a * a; syy += b * b; }
-  return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
-}
-function rolling(rows, w = 90) {
-  const out = [];
-  for (let i = w - 1; i < rows.length; i++) {
-    const sl = rows.slice(i - w + 1, i + 1);
-    const c = pearson(sl.map((x) => x.dr), sl.map((x) => x.ret));
-    if (c != null) out.push([rows[i].d, +c.toFixed(3)]);
-  }
-  return out;
+  drag={mode,x:e.clientX,width:rect.width,from:r.from,to:r.to};
+  nav.setPointerCapture(e.pointerId);
+ });
+ nav.addEventListener("pointermove",e=>{
+  if(!drag)return;
+  apply(drag.mode,drag.from,drag.to,(e.clientX-drag.x)/drag.width*max);
+ });
+ const end=()=>{drag=null;};
+ nav.addEventListener("pointerup",end);nav.addEventListener("pointercancel",end);nav.addEventListener("lostpointercapture",end);
+ win.querySelectorAll(".nav-handle").forEach(h=>h.addEventListener("keydown",e=>{
+  const dir=e.key==="ArrowLeft"||e.key==="ArrowDown"?-1:e.key==="ArrowRight"||e.key==="ArrowUp"?1:0;
+  if(!dir)return;e.preventDefault();
+  const r=current(),step=Math.max(1,Math.round(max*(e.shiftKey?.05:.01)));
+  apply(h.dataset.handle,r.from,r.to,dir*step);
+ }));
 }
 
-function renderCorr() {
-  const g = rolling(alignedChanges(DATA.series.GOLD));
-  const b = rolling(alignedChanges(DATA.series.BTC));
-  const lg = g[g.length - 1], lb = b[b.length - 1];
-  const word = (c) => c == null ? "" : c <= -0.5 ? "뚜렷한 역상관" : c <= -0.2 ? "약한 역상관" : c < 0.2 ? "관계 약함" : "양의 상관";
-  const box = (name, x, color) => '<div class="kpi"><div class="lbl"><i style="display:inline-block;width:12px;height:3px;background:' + color + ';vertical-align:middle;margin-right:5px"></i>' + name + '</div>' +
-    '<div class="val">' + (x ? (x[1] > 0 ? "+" : "") + x[1].toFixed(2) : "-") + '</div><div class="chg"><span>' + word(x?.[1]) + '</span></div><div class="dt">기준 ' + fmtD(x?.[0]) + '</div></div>';
-  $("corr").innerHTML = box("실질금리 변화 vs 금 수익률", lg, "#f0b429") + box("실질금리 변화 vs 비트코인 수익률", lb, "#f7931a");
-  charts.cg.setData(cut(g));
-  charts.cb.setData(cut(b));
-  charts.c5.timeScale().fitContent();
+function nativeElement(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function resizePanel(p){
+ const saved=p.visible?{...p.visible}:null;
+ const el=p.el.querySelector(".chart");
+ if(el.clientWidth&&el.clientHeight)p.chart.resize(el.clientWidth,el.clientHeight,true);
+ if(saved)setLogical(p,saved.from,saved.to);
+ p.tip.style.display="none";
 }
-
-function renderCharts() {
-  const S = DATA.series;
-  charts.c1r.setData(cut(S.DFII10));
-  charts.c1g.setData(cut(S.GOLD));
-  charts.c1.priceScale("left").applyOptions({ invertScale: INVERT });
-  charts.c1.timeScale().fitContent();
-
-  charts.c2r.setData(cut(S.DFII10));
-  charts.c2b.setData(cut(S.BTC));
-  charts.c2.timeScale().fitContent();
-
-  charts.walcl.setData(cut((S.WALCL || []).map(([d, v]) => [d, +(v / 1e6).toFixed(3)])));
-  charts.m2.setData(cut(S.M2_YOY));
-  charts.c2b_.timeScale().fitContent();
-
-  charts.nom.setData(cut(S.DGS10));
-  charts.bei.setData(cut(S.T10YIE));
-  charts.real.setData(cut(S.DFII10));
-  charts.real5.setData(cut(S.DFII5));
-  charts.c3.timeScale().fitContent();
-
-  charts.kr.setData(cut(S.SPREAD_KR));
-  charts.jp.setData(cut(S.SPREAD_JP));
-  charts.term.setData(cut(termSpread()));
-  charts.c4.timeScale().fitContent();
-
-  renderCorr();
+function refreshSoon(p){
+ requestAnimationFrame(()=>{resizePanel(p);requestAnimationFrame(()=>resizePanel(p));});
 }
-
-function renderMeta() {
-  const ld = DATA.last_dates || {};
-  $("stamp").textContent = "데이터 기준일: 실질금리 " + fmtD(ld.DFII10) + " · 금 " + fmtD(ld.GOLD) + " · BTC " + fmtD(ld.BTC) +
-    " · 갱신 " + (DATA.generated_at_kst || "-") + " (매일 자동 갱신)";
-  const src = DATA.sources || {};
-  const rows = [
-    ["미국 금리·BEI·달러·연준 자산·M2·근원 PCE·한/일 10년물", "FRED (세인트루이스 연준) fredgraph.csv: DFII10, DGS10, T10YIE, DFII5, T5YIE, DFF, DTWEXBGS, WALCL, M2SL, PCEPILFE, IRLTLT01KRM156N, IRLTLT01JPM156N"],
-    ["금", (src.GOLD || "-") + " · 보조: Hyperliquid xyz:GOLD"],
-    ["비트코인", (src.BTC || "-") + " · 보조: Hyperliquid BTC, Coinbase"],
-    ["금리차", "미국 10년물 월평균(DGS10) − 한국/일본 10년물 월간(OECD)"],
-  ];
-  $("sources").innerHTML = "<table>" + rows.map((r) => "<tr><td style='white-space:nowrap'>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") +
-    "</table><p style='margin-top:6px'>FRED 일간 금리는 보통 하루 늦게 올라와요. 금·BTC는 당일 값(장중이면 미확정)일 수 있어요. GitHub Actions가 매일 데이터를 받아 저장하고, 이 페이지는 그 파일을 읽어요.</p>";
-  if (DATA.errors && DATA.errors.length) $("errs").textContent = "일부 데이터 갱신 실패: " + DATA.errors.join(" / ");
+async function openFull(p){
+ if(ACTIVE)return;
+ ACTIVE=p;p.previousFocus=document.activeElement;
+ p.placeholder=document.createElement("div");
+ p.placeholder.style.height=p.el.getBoundingClientRect().height+"px";
+ p.placeholder.style.marginBottom=getComputedStyle(p.el).marginBottom;
+ p.el.before(p.placeholder);
+ p.scrollY=window.scrollY;
+ p.enteredNative=false;
+ p.el.classList.add("is-full");
+ p.el.setAttribute("role","dialog");p.el.setAttribute("aria-modal","true");
+ document.body.classList.add("locked");
+ p.el.querySelector(".fs").hidden=true;p.el.querySelector(".close").hidden=false;
+ p.el.querySelector(".close").focus({preventScroll:true});
+ refreshSoon(p);
+ const req=p.el.requestFullscreen||p.el.webkitRequestFullscreen;
+ if(req&&document.fullscreenEnabled!==false){
+  try{
+   await req.call(p.el,{navigationUI:"hide"});
+   if(ACTIVE===p){p.enteredNative=nativeElement()===p.el;refreshSoon(p);}
+   else if(nativeElement()===p.el)exitNative();
+  }catch(_){if(ACTIVE===p)refreshSoon(p);}
+ }
 }
+function exitNative(){
+ try{
+  if(document.fullscreenElement&&document.exitFullscreen){const r=document.exitFullscreen();if(r&&r.catch)r.catch(()=>{});}
+  else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
+ }catch(_){}
+}
+function closeFull(){
+ const p=ACTIVE;if(!p)return;
+ ACTIVE=null;
+ if(nativeElement())exitNative();
+ p.el.classList.remove("is-full");p.el.removeAttribute("role");p.el.removeAttribute("aria-modal");
+ p.el.querySelector(".fs").hidden=false;p.el.querySelector(".close").hidden=true;
+ p.placeholder?.remove();p.placeholder=null;
+ document.body.classList.remove("locked");
+ window.scrollTo({top:p.scrollY,behavior:"instant"});
+ p.previousFocus?.focus({preventScroll:true});
+ refreshSoon(p);
+}
+function onFullscreenChange(){
+ if(!ACTIVE)return;
+ if(nativeElement()===ACTIVE.el){ACTIVE.enteredNative=true;refreshSoon(ACTIVE);}
+ else if(ACTIVE.enteredNative&&!nativeElement())closeFull();
+}
+document.addEventListener("fullscreenchange",onFullscreenChange);
+document.addEventListener("webkitfullscreenchange",onFullscreenChange);
+document.addEventListener("keydown",e=>{
+ if(!ACTIVE)return;
+ if(e.key==="Escape"){e.preventDefault();closeFull();return;}
+ if(e.key==="Tab"){
+  const items=[...ACTIVE.el.querySelectorAll('button,input,[tabindex="0"]')].filter(x=>!x.hidden&&x.offsetParent!==null);
+  if(!items.length)return;
+  const first=items[0],last=items[items.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+ }
+});
+window.addEventListener("resize",()=>{if(ACTIVE)refreshSoon(ACTIVE);});
 
-async function main() {
-  if (!window.LightweightCharts) { $("stamp").textContent = "차트 라이브러리를 불러오지 못했어요."; $("stamp").classList.add("err"); return; }
-  try {
-    const r = await fetch("data/realrate.json?t=" + Date.now());
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    DATA = await r.json();
-  } catch (e) {
-    $("stamp").textContent = "데이터를 불러오지 못했어요: " + e.message; $("stamp").classList.add("err"); return;
-  }
-  buildCharts();
-  renderMeta();
-  renderCards();
-  renderCharts();
-  $("ranges").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    RANGE = +b.dataset.r;
-    [...$("ranges").children].forEach((x) => x.classList.toggle("on", x === b));
-    renderCharts();
-  });
-  $("invert").addEventListener("change", (e) => { INVERT = e.target.checked; renderCharts(); });
-  window.__READY = true;
+function renderMeta(){
+ const ld=DATA.last_dates||{};
+ $("stamp").textContent="데이터 기준일: 실질금리 "+fmtD(ld.DFII10)+" · 금 "+fmtD(ld.GOLD)+" · BTC "+fmtD(ld.BTC)+" · 갱신 "+(DATA.generated_at_kst||"-")+" (매일 자동 갱신)";
+ const src=DATA.sources||{};
+ const rows=[
+ ["미국 금리·BEI·달러·연준 자산·M2·근원 PCE·한/일 10년물","FRED (세인트루이스 연준) fredgraph.csv: DFII10, DGS10, T10YIE, DFII5, T5YIE, DFF, DTWEXBGS, WALCL, M2SL, PCEPILFE, IRLTLT01KRM156N, IRLTLT01JPM156N"],
+ ["금",(src.GOLD||"-")+" · 보조: Hyperliquid xyz:GOLD"],
+ ["비트코인",(src.BTC||"-")+" · 보조: Hyperliquid BTC, Coinbase"],
+ ["금리차","미국 10년물 월평균(DGS10) − 한국/일본 10년물 월간(OECD)"]
+ ];
+ $("sources").innerHTML="<table>"+rows.map(r=>"<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>").join("")+"</table><p>FRED 일간 금리는 보통 하루 늦게 올라와요. 금·BTC는 당일 값(장중이면 미확정)일 수 있어요. 차트 툴팁에서 해당 날짜에 발표된 값이 없으면 직전 값을 날짜와 함께 표시해요. GitHub Actions가 매일 데이터를 받아 저장하고, 이 페이지는 그 파일을 읽어요.</p>";
+ if(DATA.errors&&DATA.errors.length)$("errs").textContent="일부 데이터 갱신 실패: "+DATA.errors.join(" / ");
+}
+async function main(){
+ $("ranges").innerHTML=rangeButtons();markRange($("ranges"),RANGE);
+ if(!window.LightweightCharts){$("stamp").textContent="차트 라이브러리를 불러오지 못했어요.";$("stamp").classList.add("err");return;}
+ try{
+  const r=await fetch("data/realrate.json?t="+Date.now());
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  DATA=await r.json();
+ }catch(e){$("stamp").textContent="데이터를 불러오지 못했어요: "+e.message;$("stamp").classList.add("err");return;}
+ renderMeta();renderCards();
+ definitions().forEach(createPanel);
+ syncGlobal();
+ $("ranges").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-r]");if(!b)return;
+  RANGE=b.dataset.r;panels.forEach(p=>setPreset(p,RANGE));syncGlobal();
+ });
+ $("invert").addEventListener("change",e=>{
+  INVERT=e.target.checked;
+  const p=panels.find(x=>x.def.id==="c1");
+  p.chart.priceScale("left").applyOptions({invertScale:INVERT,autoScale:true});
+ });
+ window.__READY=true;
 }
 main();
 </script>
